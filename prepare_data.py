@@ -19,7 +19,7 @@ import torch
 from datasets import load_dataset
 from tqdm import tqdm
 
-import paths
+import glt.paths as paths
 
 SEQUENCE_LENGTH = 2048
 SEQUENCE_SIZE = SEQUENCE_LENGTH + 1

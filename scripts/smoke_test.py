@@ -1,15 +1,22 @@
 """CPU checks: ladder shapes, function-preserving expand, triggers."""
 from __future__ import annotations
 
+import os
+import sys
+
+_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if _ROOT not in sys.path:
+    sys.path.insert(0, _ROOT)
+
 import math
 
 import torch
 import torch.nn.functional as F
 
-from configs import LADDER, parse_ladder, shape_for
-from expand import expand_gpt, expand_gpt_to_config, layer_placement
-from model import GPT, GPTConfig
-from triggers import build_trigger
+from glt.configs import LADDER, parse_ladder, shape_for
+from glt.expand import expand_gpt, expand_gpt_to_config, layer_placement
+from glt.model import GPT, GPTConfig
+from glt.triggers import build_trigger
 
 
 def test_ladder_aspect():
@@ -46,7 +53,7 @@ def test_placement_plus2():
 def test_parse_ladder():
     assert parse_ladder("") == LADDER
     assert parse_ladder("2,6,10,14,16") == (2, 6, 10, 14, 16)
-    from configs import next_layer
+    from glt.configs import next_layer
     assert next_layer(2, (2, 6, 10, 14, 16)) == 6
     assert next_layer(14, (2, 6, 10, 14, 16)) == 16
     assert next_layer(16, (2, 6, 10, 14, 16)) is None
@@ -271,7 +278,7 @@ def test_lr_schedule():
 
 
 def test_optimizer_after_tiny_expand():
-    from muon import setup_optimizer
+    from glt.muon import setup_optimizer
     src = _tiny_cfg(2, 16, 2, 1, 32)
     dst = _tiny_cfg(4, 32, 4, 2, 64)
     torch.manual_seed(0)
@@ -286,8 +293,8 @@ def test_optimizer_after_tiny_expand():
 
 
 def test_split_old_lrm():
-    from expand import copied_param_ids
-    from muon import setup_optimizer
+    from glt.expand import copied_param_ids
+    from glt.muon import setup_optimizer
 
     src = _tiny_cfg(2, 16, 2, 1, 32)
     dst = _tiny_cfg(4, 32, 4, 2, 64)
@@ -334,8 +341,8 @@ def test_split_old_at_flags():
 
 
 def test_thaw_schedule_and_freeze():
-    from muon import setup_optimizer
-    from thaw import (
+    from glt.muon import setup_optimizer
+    from glt.thaw import (
         freeze_middle, identity_init_middle, live_nparams, middle_layer_indices,
         plan_thaw, thaw_steps, thaw_unit, thaw_units,
     )
@@ -416,8 +423,8 @@ def test_thaw_schedule_and_freeze():
 
 
 def test_thaw_keep_opt_state():
-    from muon import collect_optimizer_state, restore_optimizer_state, setup_optimizer
-    from thaw import freeze_middle, identity_init_middle, plan_thaw, thaw_unit
+    from glt.muon import collect_optimizer_state, restore_optimizer_state, setup_optimizer
+    from glt.thaw import freeze_middle, identity_init_middle, plan_thaw, thaw_unit
 
     cfg = _tiny_cfg(6, 16, 2, 1, 32)
     torch.manual_seed(0)
@@ -472,7 +479,7 @@ def test_thaw_keep_opt_state():
 
 
 def test_copy_identity_from_neighbor():
-    from thaw import (
+    from glt.thaw import (
         copy_identity_from_neighbor, freeze_middle, identity_init_middle,
         nearest_live_layer_index, thaw_units,
     )
@@ -499,14 +506,14 @@ def test_copy_identity_from_neighbor():
     assert m.layers[2].mlp.down_proj.weight.abs().max().item() == 0
     y2 = m(x).float()
     assert (y1 - y2).abs().max().item() < 1e-5
-    from thaw import thaw_unit
+    from glt.thaw import thaw_unit
     thaw_unit(units[0])
     assert copy_identity_from_neighbor(m, units[0]) is None
     print("  copy-neighbor identity logits OK")
 
 
 def test_thaw_burst_writes_warmup():
-    from thaw import (
+    from glt.thaw import (
         apply_thaw_warmup_grads, copy_identity_from_neighbor, freeze_middle,
         freeze_writes_only, identity_init_middle, nearest_live_layer_index,
         plan_thaw, thaw_unit, thaw_units, thaw_warmup_scale, unit_layer,
@@ -592,7 +599,7 @@ def test_thaw_burst_writes_warmup():
 
 
 def test_thaw_orders():
-    from thaw import (
+    from glt.thaw import (
         inside_out_layers, order_units, outside_in_layers, thaw_units,
     )
 
@@ -663,11 +670,11 @@ def test_campaign_skip_rules():
 
 
 def test_loop_untie():
-    from loop import (
+    from glt.loop import (
         apply_adjacent_loop, apply_ops, loop_slots_of, n_unique_blocks,
         plan_loop_untie, tied_runs, untie_halve_all,
     )
-    from muon import setup_optimizer
+    from glt.muon import setup_optimizer
 
     cfg = _tiny_cfg(4, 16, 2, 1, 32)
     torch.manual_seed(0)
@@ -753,7 +760,7 @@ def test_loop_untie():
     assert (old - m(x).float()).abs().max().item() < 1e-6
     print("  loop plans + gradual ops OK")
 
-    from loop import apply_edge_loop, apply_stack_loop, apply_tied_lr_grads
+    from glt.loop import apply_edge_loop, apply_stack_loop, apply_tied_lr_grads
     cfg16 = _tiny_cfg(16, 16, 2, 1, 32)
     torch.manual_seed(3)
     m = GPT(cfg16, pad_vocab_size_to=64)
@@ -823,7 +830,7 @@ def test_loop_untie():
             assert torch.allclose(p.grad, torch.full_like(p.grad, scale))
     print("  loop tied-lrm grad scale OK")
 
-    from loop import apply_loop
+    from glt.loop import apply_loop
     cfg16 = _tiny_cfg(16, 16, 2, 1, 32)
     torch.manual_seed(6)
     m = GPT(cfg16, pad_vocab_size_to=64)
@@ -880,7 +887,7 @@ def test_loop_untie():
     assert diff > 1e-4, diff
     print(f"  loop clone-noise |Δlogit|={diff:.3e} OK")
 
-    from muon import collect_optimizer_state, copy_optimizer_state_to_clones, restore_optimizer_state
+    from glt.muon import collect_optimizer_state, copy_optimizer_state_to_clones, restore_optimizer_state
     torch.manual_seed(9)
     m = GPT(cfg, pad_vocab_size_to=64)
     m.init_weights()
@@ -924,7 +931,7 @@ def test_loop_untie():
     assert torch.equal(adamw2[id(dst_ln)]["exp_avg"], old_avg)
     print(f"  loop keep-opt copied {n_copied} clone rows OK")
 
-    from loop import alternate_slots, apply_ops, couple_loss, plan_loop_untie
+    from glt.loop import alternate_slots, apply_ops, couple_loss, plan_loop_untie
     cfg = _tiny_cfg(4, 16, 2, 1, 32)
     torch.manual_seed(10)
     m = GPT(cfg, pad_vocab_size_to=64)
@@ -936,7 +943,7 @@ def test_loop_untie():
     assert len(ev) == 2 and ev[0]["kind"] == "lora"
     diff = (old - m(x).float()).abs().max().item()
     assert diff < 1e-5, diff
-    from muon import setup_optimizer
+    from glt.muon import setup_optimizer
     opt, _ = setup_optimizer(m, lr_multiplier=0.15, weight_decay=1.0)
     ids = [id(p) for g in opt.param_groups for p in g["params"]]
     assert len(ids) == len(set(ids))
@@ -1009,7 +1016,7 @@ def test_loop_untie():
 
 
 def test_seq_consist():
-    from consist import consist_extra, prefix_depth
+    from glt.consist import consist_extra, prefix_depth
 
     assert prefix_depth(16) == 8
     assert prefix_depth(7) == 3
@@ -1137,14 +1144,14 @@ def test_loop_campaign_skip_rules():
 
 
 def test_graph_loop():
-    from graph_loop import (
+    from glt.graph_loop import (
         apply_graph_loop, freeze_graph_edges, freeze_graph_nodes_from,
         graph_module_counts, identity_init_graph_nodes_from, thaw_graph_edges,
         thaw_graph_nodes_from, untie_shared_graph_edges, XL_READOUT_FF,
         XL_EDGE_N7_NOSELF_FF,
     )
-    from muon import setup_optimizer
-    from model import AttnEdge, Block, GraphAttnResMix, LinearEdge, MlpEdge
+    from glt.muon import setup_optimizer
+    from glt.model import AttnEdge, Block, GraphAttnResMix, LinearEdge, MlpEdge
 
     cfg = _tiny_cfg(4, 16, 2, 1, 32)
     torch.manual_seed(0)
@@ -1303,7 +1310,7 @@ def test_graph_loop():
     opt1.step()
 
     # XL param cap
-    from configs import shape_for
+    from glt.configs import shape_for
     spec = shape_for(16)
     cfg_xl = GPTConfig(
         n_layer=16, n_embd=spec["n_embd"], n_head=spec["n_head"],
@@ -3268,7 +3275,7 @@ def test_graph_loop():
 
 
 def test_dist_muon_construct():
-    from muon import ADAM_BETAS, ADAM_EPS, DistMuonAdamW
+    from glt.muon import ADAM_BETAS, ADAM_EPS, DistMuonAdamW
     p = torch.nn.Parameter(torch.zeros(32, 16))
     opt = DistMuonAdamW(
         [dict(
@@ -3283,7 +3290,7 @@ def test_dist_muon_construct():
 
 def test_dataloader_rank_shard():
     """Union of ranks at loader step t is the next world_size serial microbatches."""
-    from data import DataLoader
+    from glt.data import DataLoader
     T = 8
     n = 32
     seqs = torch.arange(n * (T + 1)).view(n, T + 1)
@@ -3299,20 +3306,20 @@ def test_dataloader_rank_shard():
 
 
 def test_dist_helpers_import():
-    import dist_train
+    import glt.dist_train as dist_train
     assert dist_train.WORLD == 1
     print("  dist_train import OK")
 
 
 def test_huginn():
-    from huginn import (
+    from glt.huginn import (
         L_HUGINN_CORE_FF, L_HUGINN_PARAMS, L_PARAM_CAP,
         XL_HUGINN_CORE_FF, XL_HUGINN_PARAMS, apply_huginn, graph_cell_flops,
         headline_graph_flops, huginn_forward_flops, r_for_isoflop,
         sample_recurrence, split_for_width,
     )
-    from graph_loop import XL_PARAM_CAP
-    from muon import setup_optimizer
+    from glt.graph_loop import XL_PARAM_CAP
+    from glt.muon import setup_optimizer
 
     cfg = _tiny_cfg(8, 32, 4, 2, 64)
     torch.manual_seed(0)
@@ -3440,7 +3447,7 @@ def test_huginn():
         f"isoflop r={iso_l} OK"
     )
 
-    from huginn import (
+    from glt.huginn import (
         M_HUGINN_CORE_FF, M_HUGINN_PARAMS, M_PARAM_CAP,
         S_HUGINN_CORE_FF, S_HUGINN_PARAMS, S_PARAM_CAP,
     )
@@ -3473,7 +3480,7 @@ def test_huginn():
     assert md.huginn_prelude_n == 1 and md.huginn_core_n == 3
     print(f"  huginn S {tot_s:,}  M {tot_m:,} OK")
 
-    from huginn_cd_configs import DEVICE_BATCH_SIZE, NPROC, grad_accum
+    from glt.huginn_cd_configs import DEVICE_BATCH_SIZE, NPROC, grad_accum
     assert NPROC == 4 and DEVICE_BATCH_SIZE == 8
     assert grad_accum() == 1
     from search_huginn import train_cmd

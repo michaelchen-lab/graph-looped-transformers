@@ -6,7 +6,7 @@ from __future__ import annotations
 import torch
 import torch.distributed as dist
 
-from model import AttnEdge, Block, MlpEdge
+from .model import AttnEdge, Block, MlpEdge
 
 polar_express_coeffs = [
     (8.156554524902461, -22.48329292557795, 15.878769915207462),

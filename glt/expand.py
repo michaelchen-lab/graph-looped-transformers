@@ -18,8 +18,8 @@ from dataclasses import replace
 import torch
 import torch.nn as nn
 
-from configs import next_layer, shape_for
-from model import GPT, GPTConfig
+from .configs import next_layer, shape_for
+from .model import GPT, GPTConfig
 
 
 def _copy_linear_pad(src: nn.Linear, dst: nn.Linear) -> None:

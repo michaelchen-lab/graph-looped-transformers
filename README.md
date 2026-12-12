@@ -78,23 +78,23 @@ torchrun --standalone --nproc_per_node=4 train.py \
 Before a long run:
 
 ```bash
-python smoke_test.py
+python scripts/smoke_test.py
 python prepare_data.py --size 30M --verify
 bash scripts/smoke.sh
 ```
 
-`smoke_test.py` and `launch.py --dry-run` do not need data or a GPU. `prepare_data.py --verify` needs the tokenized files.
+`scripts/smoke_test.py` and `launch.py --dry-run` do not need data or a GPU. `prepare_data.py --verify` needs the tokenized files.
 
 ## Where the paper runs live
 
 | Piece | How to launch it |
 |---|---|
-| Sequential ladder, including S/M/L shapes that are not on the grow ladder | `--seq-size S\|M\|L\|XL` and the hyperparameters in `paper_shapes.py` |
+| Sequential ladder, including S/M/L shapes that are not on the grow ladder | `--seq-size S\|M\|L\|XL` and the hyperparameters in `glt/paper_shapes.py` |
 | Sequential XL, seed 0 | `python launch.py --certified-00` |
 | GLT at each parameter cap | `--size-tag S\|M\|L\|XL` |
 | Recurrent-depth baseline | the `huginn` flags in `EXPERIMENTS.md` |
 | GLT ablations and the appendix | `python launch.py --graph-arms --arms <name>` |
-| Coordinate descent that selected the GLT and recurrent-depth hyperparameters | `search_graph.py`, `search_huginn.py` |
+| Coordinate descent that selected the GLT and recurrent-depth hyperparameters | `scripts/search_graph.py`, `scripts/search_huginn.py` |
 
 `EXPERIMENTS.md` is the list. `launch.py` names those runs and no others.
 
@@ -103,17 +103,19 @@ bash scripts/smoke.sh
 | File | Role |
 |---|---|
 | `train.py` | 30M protocol, cosine, graph, recurrent-depth, and sequential flags |
-| `model.py` | Llama block and the graph forward |
-| `graph_loop.py` | Wiring, parameter budget, visit order, edge moving average |
-| `huginn.py` | Recurrent-depth prelude, core, and coda |
-| `paper_shapes.py` | Sequential shapes and the kept hyperparameters |
-| `graph_cd_configs.py` | GLT shapes at the four caps, and the search grid |
-| `huginn_cd_configs.py` | Recurrent-depth shapes at the four caps |
 | `launch.py` | Named recipes |
-| `search_graph.py`, `search_huginn.py` | Coordinate descent over learning rate, epochs, and weight decay |
-| `prepare_data.py`, `paths.py` | FineWeb tokenization and the hash lock |
-| `muon.py` | Muon on matrices, AdamW on embeddings, the head, and mix parameters |
-| `data.py` | Batching and the full 5M validation evaluation |
+| `prepare_data.py` | FineWeb tokenization |
+| `glt/model.py` | Llama block and the graph forward |
+| `glt/graph_loop.py` | Wiring, parameter budget, visit order, edge moving average |
+| `glt/huginn.py` | Recurrent-depth prelude, core, and coda |
+| `glt/paper_shapes.py` | Sequential shapes and the kept hyperparameters |
+| `glt/graph_cd_configs.py` | GLT shapes at the four caps, and the search grid |
+| `glt/huginn_cd_configs.py` | Recurrent-depth shapes at the four caps |
+| `glt/paths.py` | Data and run directories, and the hash lock |
+| `glt/muon.py` | Muon on matrices, AdamW on embeddings, the head, and mix parameters |
+| `glt/data.py` | Batching and the full 5M validation evaluation |
+| `scripts/search_graph.py`, `scripts/search_huginn.py` | Coordinate descent over learning rate, epochs, and weight decay |
+| `scripts/smoke_test.py` | CPU checks of shapes, expand, and the named arms |
 
 ## Optimizer
 

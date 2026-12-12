@@ -13,7 +13,7 @@ import subprocess
 import sys
 import time
 
-import paths
+import glt.paths as paths
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TRAIN = os.path.join(HERE, "train.py")

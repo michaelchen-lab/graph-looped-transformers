@@ -21,11 +21,11 @@ import math
 import torch
 import torch.nn as nn
 
-from graph_loop import (
+from .graph_loop import (
     XL_PARAM_CAP, _init_like_gpt, graph_forward_flops_per_token,
     linear_flops_per_token,
 )
-from model import Block, GPTConfig
+from .model import Block, GPTConfig
 
 
 # Paper (2, 4, 2) ratio at this cell: 4 + 8 + 3 = 15 unique XL blocks.
@@ -238,9 +238,9 @@ def headline_graph_flops(cycles=8):
 
 def graph_cell_flops(size="XL", cycles=8):
     """Linear FLOP / token of the locked graph CD cell at this size."""
-    from configs import shape_for
-    from graph_loop import apply_graph_loop
-    from model import GPT
+    from .configs import shape_for
+    from .graph_loop import apply_graph_loop
+    from .model import GPT
 
     size = str(size).upper()
     if size == "XL":

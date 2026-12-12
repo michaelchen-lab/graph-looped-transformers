@@ -19,9 +19,9 @@ from collections import Counter, defaultdict
 import torch
 import torch.nn as nn
 
-from expand import _copy_linear_pad, _copy_rms, copy_block
-from model import Block, LoRALinear, RMSNorm, SwiGLUMLP
-from thaw import outside_in_layers
+from .expand import _copy_linear_pad, _copy_rms, copy_block
+from .model import Block, LoRALinear, RMSNorm, SwiGLUMLP
+from .thaw import outside_in_layers
 
 
 def n_unique_blocks(model) -> int:

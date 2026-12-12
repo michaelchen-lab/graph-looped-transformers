@@ -2,13 +2,13 @@
 
 Every number below is validation cross-entropy on the hash-locked 5M split, at seed 0, unless the row names another seed. The global batch is 65,536 tokens. `--trigger none` trains the shape you asked for and does not grow it. `--lr-schedule cosine_full` with `--cosine-epochs` equal to `--epochs` and `--full-val-stop-patience 0` runs the cosine out to zero and then records the full validation loss.
 
-On one GPU use `--device-batch-size 2`. On four GPUs the search cells in `graph_cd_configs.py` and `huginn_cd_configs.py` use a larger microbatch. `world size × device batch × 2048` must divide 65,536. A different microbatch at the same global batch can move the loss by about the seed noise of 0.001.
+On one GPU use `--device-batch-size 2`. On four GPUs the search cells in `glt/graph_cd_configs.py` and `glt/huginn_cd_configs.py` use a larger microbatch. `world size × device batch × 2048` must divide 65,536. A different microbatch at the same global batch can move the loss by about the seed noise of 0.001.
 
 `python launch.py --graph-arms --arms NAME` writes `runs/NAME/result.json`. Add `--dry-run` to print the command. Add `--force` to rerun an arm that already has a result.
 
 ## Sequential baseline
 
-Shapes are in `paper_shapes.py`. S and M are multi-head at head dimension 64. L is 24 layers at width 1024. XL is 16 layers at width 2048, the same shape as `python launch.py --certified-00`.
+Shapes are in `glt/paper_shapes.py`. S and M are multi-head at head dimension 64. L is 24 layers at width 1024. XL is 16 layers at width 2048, the same shape as `python launch.py --certified-00`.
 
 ```bash
 python -u train.py --seq-size S --trigger none \
@@ -37,11 +37,11 @@ python -u train.py --start-layers 16 --trigger none \
 
 The five published validation losses are 3.9338, 3.9352, 3.9353, 3.9336, and 3.9331.
 
-The sequential coordinate descent that chose these hyperparameters moved one axis at a time on this grid: learning-rate multiplier 0.1, 0.15, 0.25, 0.35, 0.5, 0.7; epochs 1, 2, 4, 8, 16, 32, 64; weight decay 0, 0.1, 0.25, 0.5, 1.0, 1.6, 3.2, 6.4; batch 32768, 65536, 131072, 262144. Batch 65,536 was kept at every size. The same grids, with the batch held fixed, are `LR_GRID`, `EP_GRID`, and `WD_GRID` in `graph_cd_configs.py`.
+The sequential coordinate descent that chose these hyperparameters moved one axis at a time on this grid: learning-rate multiplier 0.1, 0.15, 0.25, 0.35, 0.5, 0.7; epochs 1, 2, 4, 8, 16, 32, 64; weight decay 0, 0.1, 0.25, 0.5, 1.0, 1.6, 3.2, 6.4; batch 32768, 65536, 131072, 262144. Batch 65,536 was kept at every size. The same grids, with the batch held fixed, are `LR_GRID`, `EP_GRID`, and `WD_GRID` in `glt/graph_cd_configs.py`.
 
 ## GLT at each cap
 
-`--size-tag` locks the graph: feed-forward edges, scalar edge scale 0.05, mean readout, scaled attention-residual mix, query weight decay 1.0, eight cycles. Width, node count, and the feed-forward widths are in `graph_cd_configs.GRAPH_CD_SIZES`. You still pass the learning rate, the epoch count, and the weight decay.
+`--size-tag` locks the graph: feed-forward edges, scalar edge scale 0.05, mean readout, scaled attention-residual mix, query weight decay 1.0, eight cycles. Width, node count, and the feed-forward widths are in `glt.graph_cd_configs.GRAPH_CD_SIZES`. You still pass the learning rate, the epoch count, and the weight decay.
 
 ```bash
 python -u train.py --size-tag XL --trigger none \
@@ -59,16 +59,16 @@ python -u train.py --size-tag XL --trigger none \
 | 443M | `L` | 8 | 0.15 | 1.6 | 3.8026 |
 | 1.05B | `XL` | 8 | 0.25 | 1.6 | 3.7782 |
 
-`search_graph.py` reruns the coordinate descent that selected those three hyperparameters. It packs four-GPU workers and writes under the run root.
+`scripts/search_graph.py` reruns the coordinate descent that selected those three hyperparameters. It packs four-GPU workers and writes under the run root.
 
 ```bash
-python search_graph.py --sizes XL --dry-run
-python search_graph.py --sizes S,M,L,XL --gpus 0,1,2,3
+python scripts/search_graph.py --sizes XL --dry-run
+python scripts/search_graph.py --sizes S,M,L,XL --gpus 0,1,2,3
 ```
 
 ## Recurrent depth
 
-Twelve recurrences at every size. Shapes, including the widened core feed-forward, are in `huginn_cd_configs.HUGINN_SIZES`. Prelude and coda feed-forwards stay at 3.5 times the width. The injection is the concatenation adapter, the initial state is the truncated normal, and backpropagation runs through every recurrence.
+Twelve recurrences at every size. Shapes, including the widened core feed-forward, are in `glt.huginn_cd_configs.HUGINN_SIZES`. Prelude and coda feed-forwards stay at 3.5 times the width. The injection is the concatenation adapter, the initial state is the truncated normal, and backpropagation runs through every recurrence.
 
 ```bash
 python -u train.py --start-layers 4 --trigger none \
@@ -87,10 +87,10 @@ python -u train.py --start-layers 4 --trigger none \
 | 443M | 10 | 2, 5, 2 | 10295 | 16 | 0.1 | 1.6 | 3.8736 |
 | 1.11B | 16 | 4, 8, 3 | 8149 | 8 | 0.1 | 1.6 | 3.8600 |
 
-`search_huginn.py` is the same three-axis search for these cells.
+`scripts/search_huginn.py` is the same three-axis search for these cells.
 
 ```bash
-python search_huginn.py --sizes S,M,L,XL --dry-run
+python scripts/search_huginn.py --sizes S,M,L,XL --dry-run
 ```
 
 ## Cycles

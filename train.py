@@ -90,35 +90,35 @@ import torch
 import torch._dynamo as dynamo
 import torch.nn.functional as F
 
-from configs import CERTIFIED, LADDER, is_xl, parse_ladder, shape_for
-from data import DataLoader, evaluate
-import dist_train as dt
-from expand import copied_param_ids, expand_gpt, layer_placement, next_rung_layer
-from graph_loop import (
+from glt.configs import CERTIFIED, LADDER, is_xl, parse_ladder, shape_for
+from glt.data import DataLoader, evaluate
+import glt.dist_train as dt
+from glt.expand import copied_param_ids, expand_gpt, layer_placement, next_rung_layer
+from glt.graph_loop import (
     XL_PARAM_CAP, apply_graph_loop, freeze_graph_edges, freeze_graph_nodes_from,
     identity_init_graph_nodes_from, thaw_graph_edges, thaw_graph_nodes_from,
     untie_shared_graph_edges,
 )
-from huginn import (
+from glt.huginn import (
     L_PARAM_CAP, apply_huginn, huginn_forward_flops, is_huginn, split_for_width,
 )
-from consist import consist_extra
-from loop import (
+from glt.consist import consist_extra
+from glt.loop import (
     alternate_slots, apply_loop, apply_ops, apply_tied_lr_grads, couple_loss,
     edge_n_unique, loop_slots_of, n_unique_blocks, plan_loop_untie,
 )
-from model import GPT, GPTConfig, set_attn
-from muon import (
+from glt.model import GPT, GPTConfig, set_attn
+from glt.muon import (
     collect_optimizer_state, copy_optimizer_state_to_clones,
     restore_optimizer_state, setup_optimizer,
 )
-from thaw import (
+from glt.thaw import (
     apply_thaw_warmup_grads, copy_identity_from_neighbor, freeze_middle,
     freeze_writes_only, identity_init_middle, live_nparams, plan_thaw,
     thaw_unit,
 )
-from triggers import build_trigger
-import paths
+from glt.triggers import build_trigger
+import glt.paths as paths
 
 MAX_SEQ_LEN = 2048
 
@@ -775,7 +775,7 @@ def main():
                           or args.huginn_isoflop_cycles > 0):
         sys.exit("--seq-size is the sequential ladder, not a graph or recurrent-depth run")
     if args.size_tag:
-        from graph_cd_configs import apply_graph_cd_to_args
+        from glt.graph_cd_configs import apply_graph_cd_to_args
         try:
             cd_cell = apply_graph_cd_to_args(args)
         except ValueError as e:
@@ -883,10 +883,10 @@ def main():
     )
 
     if cd_cell is not None:
-        from graph_cd_configs import spec_from_cd
+        from glt.graph_cd_configs import spec_from_cd
         spec = spec_from_cd(cd_cell)
     elif args.seq_size:
-        from paper_shapes import PAPER_SEQ
+        from glt.paper_shapes import PAPER_SEQ
         spec = dict(PAPER_SEQ[args.seq_size])
     else:
         spec = shape_for(args.start_layers)

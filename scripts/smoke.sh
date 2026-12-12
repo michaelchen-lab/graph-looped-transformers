@@ -11,7 +11,7 @@ cd "$ROOT"
 PYTHON="${PYTHON:-${CONV30M_PYTHON:-python3}}"
 
 echo "== CPU unit tests =="
-"$PYTHON" smoke_test.py
+"$PYTHON" scripts/smoke_test.py
 
 echo "== FineWeb 30M hashes =="
 "$PYTHON" prepare_data.py --size 30M --verify
@@ -20,8 +20,8 @@ HEADLINE=graph7_c8_ffn_lam005_rdmean_lr018_mixattnres_mixwd1
 echo "== Launch dry-runs (certified 00 + paper graph) =="
 "$PYTHON" launch.py --certified-00 --dry-run
 "$PYTHON" launch.py --graph-arms --arms "$HEADLINE" --dry-run
-"$PYTHON" search_graph.py --sizes S --dry-run >/dev/null
-"$PYTHON" search_huginn.py --sizes S --dry-run >/dev/null
+"$PYTHON" scripts/search_graph.py --sizes S --dry-run >/dev/null
+"$PYTHON" scripts/search_huginn.py --sizes S --dry-run >/dev/null
 
 if [[ "${SMOKE_GPU:-0}" == "1" ]]; then
   GPU="${SMOKE_GPU_INDEX:-0}"

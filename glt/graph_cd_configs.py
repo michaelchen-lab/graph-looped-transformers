@@ -173,8 +173,8 @@ def neighbors(h):
 
 def count_unique(tag: str) -> int:
     import torch
-    from graph_loop import apply_graph_loop
-    from model import GPT, GPTConfig
+    from .graph_loop import apply_graph_loop
+    from .model import GPT, GPTConfig
 
     cell = GRAPH_CD_SIZES[tag]
     spec = spec_from_cd(cell)

@@ -1,12 +1,12 @@
 """3-axis coordinate descent of the Huginn looping baseline.
 
 Tune lr × epochs × WD only. Global batch frozen at 65,536. Cells are
-locked in huginn_cd_configs.py (r=12, concat, dbs=8 / accum=1 on 4 GPUs).
+locked in glt/huginn_cd_configs.py (r=12, concat, dbs=8 / accum=1 on 4 GPUs).
 
 One process owns one or more sizes and fills every free 4-GPU pack:
 
-    python search_huginn.py --sizes S,M --gpus 0,1,2,3 --nproc 4
-    python search_huginn.py --sizes XL --gpus 0,1,2,3,4,5,6,7 --nproc 4
+    python scripts/search_huginn.py --sizes S,M --gpus 0,1,2,3 --nproc 4
+    python scripts/search_huginn.py --sizes XL --gpus 0,1,2,3,4,5,6,7 --nproc 4
 
 Each finished run rewrites HUGINN_CD_RESULTS.md. Concurrent searches
 lock that rewrite and keep rows they do not own (including the certified
@@ -27,11 +27,14 @@ import time
 if hasattr(signal, "SIGHUP"):
     signal.signal(signal.SIGHUP, signal.SIG_IGN)
 
-import huginn_cd_configs as cfg
-import paths
-from graph_cd_configs import neighbors as cd_neighbors
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if HERE not in sys.path:
+    sys.path.insert(0, HERE)
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+import glt.huginn_cd_configs as cfg
+import glt.paths as paths
+from glt.graph_cd_configs import neighbors as cd_neighbors
+
 TRAIN = os.path.join(HERE, "train.py")
 FREE_MEM_MIB = 3000
 RUN_ROOT = os.path.join(paths.RUN_ROOT, "huginn_cd_30M")

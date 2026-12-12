@@ -1739,7 +1739,7 @@ class GPT(nn.Module):
 
     def forward(self, idx, targets=None, loss_reduction="mean"):
         if getattr(self, "huginn_core_n", 0) > 0:
-            from huginn import huginn_decode
+            from .huginn import huginn_decode
 
             logits = huginn_decode(self, idx)
         elif self.graph_nodes > 0:

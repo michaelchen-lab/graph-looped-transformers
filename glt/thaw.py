@@ -11,7 +11,7 @@ import random
 
 import torch
 
-from expand import copy_block
+from .expand import copy_block
 
 
 def middle_layer_indices(n_layer: int, edge: int = 2) -> list[int]:

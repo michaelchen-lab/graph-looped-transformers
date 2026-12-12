@@ -14,7 +14,7 @@ import copy
 import torch
 import torch.nn as nn
 
-from model import (
+from .model import (
     AttnEdge, Block, GPTConfig, GraphAttnMix, GraphAttnResMix,
     GraphCycleFiLM, GraphCycleLora, LinearEdge, MlpEdge, RMSNorm,
 )

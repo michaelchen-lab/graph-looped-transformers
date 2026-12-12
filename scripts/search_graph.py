@@ -1,11 +1,11 @@
 """3-axis coordinate descent of graph looping at 30M unique FineWeb tokens.
 
 Tune lr × epochs × WD only. Global batch frozen at 65,536. Method HPs and
-S/M/L/XL cells are locked in graph_cd_configs.py.
+S/M/L/XL cells are locked in glt/graph_cd_configs.py.
 
 Two concurrent 4-GPU packs on one 8×H100 node:
 
-    python search_graph.py --gpus 0,1,2,3,4,5,6,7 --nproc 4
+    python scripts/search_graph.py --gpus 0,1,2,3,4,5,6,7 --nproc 4
 """
 from __future__ import annotations
 
@@ -21,10 +21,13 @@ import time
 if hasattr(signal, "SIGHUP"):
     signal.signal(signal.SIGHUP, signal.SIG_IGN)
 
-import graph_cd_configs as cfg
-import paths
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if HERE not in sys.path:
+    sys.path.insert(0, HERE)
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+import glt.graph_cd_configs as cfg
+import glt.paths as paths
+
 TRAIN = os.path.join(HERE, "train.py")
 FREE_MEM_MIB = 3000
 RUN_ROOT = os.path.join(paths.RUN_ROOT, "graph_cd_30M")

@@ -11,7 +11,7 @@ S, M, and XL use that same microbatch on H200.
 """
 from __future__ import annotations
 
-from graph_cd_configs import (
+from .graph_cd_configs import (
     CD_SEED,
     PARAM_CAPS,
     TOTAL_BATCH,
@@ -129,9 +129,9 @@ def arch_flags(cell):
 
 def count_unique(tag: str) -> int:
     import torch
-    from configs import shape_for
-    from huginn import apply_huginn
-    from model import GPT, GPTConfig
+    from .configs import shape_for
+    from .huginn import apply_huginn
+    from .model import GPT, GPTConfig
 
     cell = HUGINN_SIZES[tag]
     spec = shape_for(cell["start_layers"])

@@ -16,7 +16,7 @@ import hashlib
 import os
 import sys
 
-REPO = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 DATA_ROOT = os.environ.get("FINEWEB_DATA_ROOT", os.path.join(REPO, "data"))
 RUN_ROOT = os.environ.get(
