@@ -1,0 +1,8 @@
+# Trainer was run with PyTorch 2.10–2.11 + CUDA 12.8 on H100.
+# SDPA works without `kernels`; FlashAttention-3 is used on Hopper when present.
+torch>=2.10
+tiktoken
+numpy
+datasets
+tqdm
+kernels

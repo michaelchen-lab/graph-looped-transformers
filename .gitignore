@@ -1,0 +1,24 @@
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+
+# Tokenized FineWeb and training artifacts (regenerate / rerun)
+data/
+runs/
+*.pt
+
+# Secrets / local
+.env
+.env.*
+.DS_Store
+*.swp
+
+# Runtime flock for HUGINN_CD_RESULTS.md
+HUGINN_CD_RESULTS.md.lock
+
+# Optional PDF build junk
+report/.cache/
