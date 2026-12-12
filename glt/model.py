@@ -129,6 +129,10 @@ class RMSNorm(nn.Module):
 
 
 def apply_rotary_emb(x, cos, sin):
+    # cos/sin are fp32 buffers. Under autocast, q/k are bf16; a mixed multiply
+    # promotes back to fp32, which FlashAttention-3 rejects.
+    cos = cos.to(dtype=x.dtype)
+    sin = sin.to(dtype=x.dtype)
     d = x.shape[3] // 2
     x1, x2 = x[..., :d], x[..., d:]
     return torch.cat([x1 * cos + x2 * sin, x1 * (-sin) + x2 * cos], 3)

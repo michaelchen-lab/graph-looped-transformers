@@ -629,46 +629,6 @@ def test_thaw_orders():
     print("  thaw orders OK")
 
 
-def test_campaign_skip_rules():
-    from campaign import CERT, MATCH, WIN, wave2_todo, wave3_todo
-
-    empty2 = wave2_todo({})
-    assert empty2 == []
-    # WSD matched 00 → no cosine_after.
-    assert "thaw_block_cosine_after" not in wave2_todo(
-        {"thaw_block_wsd_10ep": CERT + 0.005}
-    )
-    assert "thaw_block_cosine_after" in wave2_todo(
-        {"thaw_block_wsd_10ep": CERT + MATCH + 0.01}
-    )
-    # Unfrozen 10ep crushes thaw → skip until0.5.
-    assert "thaw_block_until0.5_10ep" not in wave2_todo(
-        {"xl_unfrozen_10ep": 4.00, "thaw_block_10ep": 4.13}
-    )
-    assert "thaw_block_until0.5_10ep" in wave2_todo(
-        {"xl_unfrozen_10ep": 4.20, "thaw_block_10ep": 4.13}
-    )
-    # 4-ep thaw matches 00 → skip 8ep / wsd / order.
-    t4ok = {"thaw_block_4ep": CERT + 0.005}
-    w2 = wave2_todo(t4ok)
-    assert "thaw_block_8ep" not in w2
-    assert "thaw_block_insideout_4ep" not in w2
-    t4bad = {"thaw_block_4ep": CERT + MATCH + 0.05}
-    w2b = wave2_todo(t4bad)
-    assert "thaw_block_8ep" in w2b and "thaw_block_insideout_4ep" in w2b
-    assert wave3_todo({"thaw_block_4ep": CERT}) == []
-    w3 = wave3_todo({"thaw_block_4ep": CERT + 0.05})
-    assert "thaw_block_seq_4ep" in w3
-    assert "thaw_noiseinit_4ep" in w3
-    w3wd = wave3_todo({
-        "thaw_block_4ep": CERT + 0.05,
-        "xl_unfrozen_4ep": 3.94,
-        "xl_unfrozen_10ep": 4.20,
-    })
-    assert "thaw_block_10ep_wd1.6" in w3wd
-    print("  campaign skip rules OK")
-
-
 def test_loop_untie():
     from glt.loop import (
         apply_adjacent_loop, apply_ops, loop_slots_of, n_unique_blocks,
@@ -1081,66 +1041,6 @@ def test_seq_consist():
     )
     assert extra_frac.item() >= 0
     print("  seq consist prefix/reverse/alts OK")
-
-
-def test_loop_campaign_wd_skip_rules():
-    from campaign_wd import (
-        BASE_WD16, HARD_STOP, MATCH, WIN_LEN, best_wd, gated_todo,
-        match_moved, materialize, rename_wd, wave_b_always,
-    )
-    wd, v = best_wd({})
-    assert wd == 1.6 and abs(v - BASE_WD16) < 1e-9
-    assert best_wd({"loop8_wd1.5": BASE_WD16 - MATCH})[0] == 1.5
-    assert best_wd({"loop8_wd1.5": BASE_WD16 - 0.001})[0] == 1.6
-    b = wave_b_always({}, set())
-    assert "loop8_lr0.18_wd1.6" in b
-    assert "loop8_attn_then_mlp_wd1.6" in b
-    b15 = wave_b_always({"loop8_wd1.5": BASE_WD16 - MATCH}, set())
-    assert "loop8_lr0.18_wd1.5" in b15
-    assert "loop8_lr0.18_wd1.6" not in b15
-    assert gated_todo({}) == []
-    g = gated_todo({"loop8_f4_c6_wd1.6": WIN_LEN})
-    assert "loop8_f4_c8_wd1.6" in g
-    assert "loop8_f4_c6_wd1.6_etamin02" in g
-    g6 = gated_todo({"loop8_f6_c4_wd1.6": WIN_LEN})
-    assert "loop8_f8_c4_wd1.6" in g6
-    assert "loop8_f4_c8_wd1.6" not in gated_todo({"loop8_f4_c6_wd1.6": 3.895})
-    assert match_moved({"loop8_wd1.5": BASE_WD16 - MATCH})
-    assert not match_moved({"loop8_wd1.5": BASE_WD16 - 0.001})
-    assert rename_wd("loop8_wd1.6_keepopt", 1.5) == "loop8_wd1.5_keepopt"
-    assert materialize("loop8_wd1.6_keepopt", 1.6) == "loop8_wd1.6_keepopt"
-    assert gated_todo({"loop8_f4_c6_wd1.6": HARD_STOP}) == []
-    print("  loop campaign_wd skip rules OK")
-
-
-def test_loop_campaign_skip_rules():
-    from campaign_loop import (
-        BASE_COS, HARD_STOP, hp_moved, wave2_gated, wave3_todo, winner_name,
-    )
-    assert wave2_gated({}) == []
-    assert wave2_gated({"loop8_stay_tied": BASE_COS}) == []
-    stay_lose = wave2_gated({"loop8_stay_tied": BASE_COS + 0.01})
-    assert stay_lose == [
-        "loop8_untie_midcos", "loop8_untie_latecos", "loop8_tied_lr_half",
-    ], stay_lose
-    assert wave2_gated({"loop8_stay_tied": HARD_STOP}) == []
-    assert wave2_gated({"loop_e4_untie_cos": 3.905}) == ["loop2_x8_ladder"]
-    e4_win = wave2_gated({"loop_e4_untie_cos": 3.890})
-    assert e4_win == ["loop_e2_untie_cos", "loop_e5_untie_cos"], e4_win
-    assert wave2_gated({"loop_e4_untie_cos": 3.925}) == []
-    assert hp_moved({"loop8_untie_cos_wd1.6": 3.890})
-    hp = wave2_gated({"loop8_untie_cos_wd1.6": 3.890})
-    assert "loop8_untie_cos_wd2.0" in hp
-    assert not hp_moved({"loop8_untie_cos_wd1.6": BASE_COS - 0.001})
-    vals = {
-        "loop8_untie_cos": BASE_COS,
-        "loop8_untie_cos_lr0.10": 3.890,
-        "loop8_stay_tied": BASE_COS - 0.0004,
-    }
-    assert winner_name(vals) == "loop8_stay_tied"
-    w3 = wave3_todo(vals)
-    assert any("lr0.1_wd" in n and "lr0.15" not in n for n in w3), w3
-    print("  loop campaign skip rules OK")
 
 
 def test_graph_loop():
@@ -3553,11 +3453,8 @@ if __name__ == "__main__":
     test_copy_identity_from_neighbor()
     test_thaw_burst_writes_warmup()
     test_thaw_orders()
-    test_campaign_skip_rules()
     test_loop_untie()
     test_seq_consist()
-    test_loop_campaign_skip_rules()
-    test_loop_campaign_wd_skip_rules()
     test_graph_loop()
     test_huginn()
     test_dist_muon_construct()

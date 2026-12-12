@@ -153,8 +153,10 @@ def preprocess(train_tokens, val_tokens, local_dir, size, force=False):
     ok_v = verify_hash(val_path, size)
     ok_t = verify_hash(train_path, size)
     if not (ok_v and ok_t):
-        sys.exit(1)
+        # Streaming the dataset alongside torch aborts in C++ shutdown.
+        os._exit(1)
     print(f"\nDone! Files saved to {local_dir}/")
+    os._exit(0)
 
 
 def main():

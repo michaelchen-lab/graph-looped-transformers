@@ -359,8 +359,8 @@ def build_parser():
                             "attn_then_mlp", "lora", "retie_cycle"],
                    help="When to clone a tied run into two unique blocks. "
                         "none = stay tied. cosine = all at cosine start "
-                        "(50% of cosine_full). midflat = midpoint of the "
-                        "flat. midcos/latecos = 50%/80% of the cosine. "
+                        "(50%% of cosine_full). midflat = midpoint of the "
+                        "flat. midcos/latecos = 50%%/80%% of the cosine. "
                         "gradual = one outside-in pair per flat epoch, "
                         "rest at cosine. even = one pair at a time, equally "
                         "spaced over the flat; last pair only at cosine. "
